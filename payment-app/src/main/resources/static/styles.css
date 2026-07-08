@@ -169,6 +169,17 @@ body {
     box-shadow: 0 5px 15px rgba(245, 158, 11, 0.4);
 }
 
+.btn-danger {
+    background: #EF4444;
+    color: white;
+}
+
+.btn-danger:hover:not(:disabled) {
+    background: #dc2626;
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(239, 68, 68, 0.4);
+}
+
 .btn-small {
     padding: 6px 12px;
     font-size: 0.85rem;
@@ -203,6 +214,11 @@ body {
 .status-refunded {
     background: #9CA3AF;
     color: #1F2937;
+}
+
+.status-voided {
+    background: #E9D5FF;
+    color: #4C1D95;
 }
 
 /* Table Styles */
@@ -359,6 +375,10 @@ tbody tr:hover {
 
     .btn-success {
         margin-right: 0;
+        margin-bottom: 8px;
+    }
+
+    .btn-danger {
         margin-bottom: 8px;
     }
 }

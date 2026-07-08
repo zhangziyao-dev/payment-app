@@ -76,6 +76,28 @@ public class PaymentController {
         }
     }
 
+    @PostMapping("/void")
+    public ResponseEntity<PaymentResponse> voidPayment(@RequestBody PaymentRequest request) {
+        try {
+            if (request.getTransactionId() == null || request.getTransactionId().isEmpty()) {
+                return ResponseEntity.badRequest()
+                        .body(buildErrorResponse("Transaction ID is required"));
+            }
+
+            PaymentResponse response = paymentService.voidPayment(request);
+
+            if (response.getMessage().contains("not found")
+                    || response.getMessage().contains("cannot be voided")) {
+                return ResponseEntity.badRequest().body(response);
+            }
+
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(buildErrorResponse("Void failed: " + e.getMessage()));
+        }
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<?> getTransaction(@PathVariable String id) {
         try {

@@ -7,7 +7,8 @@ public enum TransactionStatus {
     DECLINED,
     APPROVED,
     INSUFFICIENT_FUNDS,
-    EXPIRED_CARD
+    EXPIRED_CARD,
+    VOIDED
 }
 
 // Made with Bob

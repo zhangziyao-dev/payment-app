@@ -2,6 +2,7 @@ package com.demo.payment.service;
 
 import com.demo.payment.model.*;
 import com.demo.payment.repository.TransactionRepository;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -143,6 +144,48 @@ public class PaymentService {
                 .currency(transaction.getCurrency())
                 .cardNumberMasked(transaction.getCardNumber())
                 .message("Transaction refunded successfully")
+                .timestamp(LocalDateTime.now())
+                .build();
+    }
+
+    @Transactional
+    @CacheEvict(value = "transactions", key = "#request.transactionId")
+    public PaymentResponse voidPayment(PaymentRequest request) {
+        simulateProcessingDelay();
+
+        Optional<Transaction> optionalTransaction = transactionRepository.findById(request.getTransactionId());
+
+        if (!optionalTransaction.isPresent()) {
+            return buildErrorResponse(request.getTransactionId(), "Transaction not found");
+        }
+
+        Transaction transaction = optionalTransaction.get();
+
+        if (transaction.getStatus() == TransactionStatus.VOIDED) {
+            return buildErrorResponse(
+                    transaction.getId(),
+                    "Transaction cannot be voided. Current status: " + transaction.getStatus()
+            );
+        }
+
+        if (transaction.getStatus() != TransactionStatus.AUTHORIZED) {
+            return buildErrorResponse(
+                    transaction.getId(),
+                    "Transaction cannot be voided. Current status: " + transaction.getStatus()
+            );
+        }
+
+        transaction.setStatus(TransactionStatus.VOIDED);
+        transaction = transactionRepository.save(transaction);
+
+        return PaymentResponse.builder()
+                .transactionId(transaction.getId())
+                .status(TransactionStatus.VOIDED)
+                .authorizationCode(transaction.getAuthorizationCode())
+                .amount(transaction.getAmount())
+                .currency(transaction.getCurrency())
+                .cardNumberMasked(transaction.getCardNumber())
+                .message("Transaction voided successfully")
                 .timestamp(LocalDateTime.now())
                 .build();
     }

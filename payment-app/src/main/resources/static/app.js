@@ -322,6 +322,44 @@ function TransactionHistory({ transactions, loading, onRefresh, onSuccess, onErr
         }
     };
 
+    // Handle void transaction
+    const handleVoid = async (transactionId) => {
+        setActionLoading(prev => ({ ...prev, [transactionId]: 'void' }));
+
+        try {
+            const transaction = transactions.find(t => t.id === transactionId);
+
+            const response = await fetch('/api/payments/void', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    transactionId: transactionId,
+                    cardNumber: transaction.cardNumber,
+                    amount: transaction.amount,
+                    currency: transaction.currency
+                })
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                onSuccess('Payment voided successfully!');
+            } else {
+                onError(data.message || 'Void failed');
+            }
+        } catch (error) {
+            onError('Network error: ' + error.message);
+        } finally {
+            setActionLoading(prev => {
+                const newState = { ...prev };
+                delete newState[transactionId];
+                return newState;
+            });
+        }
+    };
+
     // Handle refund transaction
     const handleRefund = async (transactionId) => {
         setActionLoading(prev => ({ ...prev, [transactionId]: 'refund' }));
@@ -364,10 +402,13 @@ function TransactionHistory({ transactions, loading, onRefresh, onSuccess, onErr
     // Get status badge class
     const getStatusClass = (status) => {
         const statusMap = {
-            'AUTHORIZED': 'status-authorized',
-            'CAPTURED': 'status-captured',
-            'DECLINED': 'status-declined',
-            'REFUNDED': 'status-refunded'
+            'AUTHORIZED':         'status-authorized',
+            'CAPTURED':           'status-captured',
+            'DECLINED':           'status-declined',
+            'REFUNDED':           'status-refunded',
+            'VOIDED':             'status-voided',
+            'INSUFFICIENT_FUNDS': 'status-declined',
+            'EXPIRED_CARD':       'status-declined'
         };
         return statusMap[status] || '';
     };
@@ -438,28 +479,43 @@ function TransactionHistory({ transactions, loading, onRefresh, onSuccess, onErr
                                     <td>
                                         <div className="action-buttons">
                                             {transaction.status === 'AUTHORIZED' && (
-                                                <button
-                                                    className="btn btn-success btn-small"
-                                                    onClick={() => handleCapture(transaction.id)}
-                                                    disabled={actionLoading[transaction.id]}
-                                                >
-                                                    {actionLoading[transaction.id] === 'capture'
-                                                        ? 'Capturing...'
-                                                        : 'Capture'}
-                                                </button>
+                                                <>
+                                                    <button
+                                                        className="btn btn-success btn-small"
+                                                        onClick={() => handleCapture(transaction.id)}
+                                                        disabled={!!actionLoading[transaction.id]}
+                                                    >
+                                                        {actionLoading[transaction.id] === 'capture'
+                                                            ? 'Capturing...'
+                                                            : 'Capture'}
+                                                    </button>
+                                                    <button
+                                                        className="btn btn-danger btn-small"
+                                                        onClick={() => handleVoid(transaction.id)}
+                                                        disabled={!!actionLoading[transaction.id]}
+                                                    >
+                                                        {actionLoading[transaction.id] === 'void'
+                                                            ? 'Voiding...'
+                                                            : 'Void'}
+                                                    </button>
+                                                </>
                                             )}
                                             {transaction.status === 'CAPTURED' && (
                                                 <button
                                                     className="btn btn-warning btn-small"
                                                     onClick={() => handleRefund(transaction.id)}
-                                                    disabled={actionLoading[transaction.id]}
+                                                    disabled={!!actionLoading[transaction.id]}
                                                 >
                                                     {actionLoading[transaction.id] === 'refund'
                                                         ? 'Refunding...'
                                                         : 'Refund'}
                                                 </button>
                                             )}
-                                            {(transaction.status === 'DECLINED' || transaction.status === 'REFUNDED') && (
+                                            {(transaction.status === 'DECLINED'
+                                                || transaction.status === 'REFUNDED'
+                                                || transaction.status === 'VOIDED'
+                                                || transaction.status === 'INSUFFICIENT_FUNDS'
+                                                || transaction.status === 'EXPIRED_CARD') && (
                                                 <span style={{ color: '#999', fontSize: '0.85rem' }}>
                                                     No actions
                                                 </span>
